@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V9P Connect</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d1117; color: #e6edf3;
+         font-family: -apple-system, system-ui, Segoe UI, Roboto, sans-serif; }
+  header { display: flex; justify-content: space-between; align-items: center;
+           padding: 14px 18px; border-bottom: 1px solid #30363d; }
+  header h1 { margin: 0; font-size: 20px; }
+  header a { color: #8b949e; text-decoration: none; font-size: 14px; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+          padding: 14px; margin-bottom: 12px; }
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #6e7681; }
+  .dot.on { background: #3fb950; }
+  .dot.off { background: #f85149; }
+  .name { font-size: 17px; font-weight: 600; flex: 1; }
+  .meta { color: #8b949e; font-size: 13px; margin-bottom: 12px; }
+  .btns { display: flex; gap: 8px; }
+  button { flex: 1; padding: 11px 6px; font-size: 15px; border: 0;
+           border-radius: 8px; color: #fff; }
+  .wake { background: #238636; }
+  .restart { background: #9e6a03; }
+  .shut { background: #da3633; }
+  .del { flex: 0; background: transparent; color: #8b949e; font-size: 13px; }
+  h2 { font-size: 16px; margin: 24px 0 10px; }
+  input, select { width: 100%; padding: 11px; margin-bottom: 10px; font-size: 16px;
+                  background: #0d1117; color: #e6edf3; border: 1px solid #30363d;
+                  border-radius: 8px; }
+  .add { background: #1f6feb; width: 100%; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+           background: #30363d; padding: 10px 16px; border-radius: 8px;
+           opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>V9P Connect</h1>
+  <a href="/logout">Log out</a>
+</header>
+<main>
+  <div id="list"></div>
+
+  <h2>Add device</h2>
+  <div class="card">
+    <input id="n" placeholder="Name (for example Gaming PC)">
+    <select id="o">
+      <option value="windows">Windows</option>
+      <option value="linux">Linux</option>
+      <option value="mac">Mac</option>
+    </select>
+    <input id="i" placeholder="IP address (for example 192.168.1.20)" inputmode="decimal">
+    <input id="m" placeholder="MAC address (for example AA:BB:CC:DD:EE:FF)">
+    <input id="u" placeholder="SSH username (for shutdown and restart)">
+    <button class="add" onclick="addDevice()">Add device</button>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+async function api(path, method, body) {
+  const r = await fetch(path, {
+    method: method || 'GET',
+    headers: {'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (r.status === 401) { location = '/login'; return {}; }
+  return r.json();
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function load() {
+  const list = await api('/api/devices');
+  if (!Array.isArray(list)) return;
+  $('list').innerHTML = list.length ? list.map(d => `
+    <div class="card">
+      <div class="top">
+        <span class="dot ${d.online ? 'on' : 'off'}"></span>
+        <span class="name">${esc(d.name)}</span>
+        <button class="del" onclick="del('${d.id}')">Remove</button>
+      </div>
+      <div class="meta">${esc(d.os)} &middot; ${esc(d.ip)} &middot; ${d.online ? 'online' : 'offline'}</div>
+      <div class="btns">
+        <button class="wake" onclick="act('${d.id}','wake')">Wake</button>
+        <button class="restart" onclick="act('${d.id}','restart')">Restart</button>
+        <button class="shut" onclick="act('${d.id}','shutdown')">Shutdown</button>
+      </div>
+    </div>`).join('') : '<p style="color:#8b949e">No devices yet. Add one below.</p>';
+}
+
+async function act(id, action) {
+  if (action !== 'wake' && !confirm('Are you sure you want to ' + action + ' this device?')) return;
+  const r = await api('/api/devices/' + id + '/' + action, 'POST');
+  toast(r.message || (r.ok ? 'Done' : 'Failed'));
+  setTimeout(load, 4000);
+}
+
+async function del(id) {
+  if (!confirm('Remove this device from the list?')) return;
+  await api('/api/devices/' + id, 'DELETE');
+  load();
+}
+
+async function addDevice() {
+  const body = {name: $('n').value, os: $('o').value, ip: $('i').value,
+                mac: $('m').value, ssh_user: $('u').value};
+  if (!body.name || !body.ip || !body.mac) { toast('Name, IP and MAC are required'); return; }
+  await api('/api/devices', 'POST', body);
+  ['n', 'i', 'm', 'u'].forEach(k => $(k).value = '');
+  toast('Device added');
+  load();
+}
+
+load();
+setInterval(load, 10000);
+</script>
+</body>
+</html>
