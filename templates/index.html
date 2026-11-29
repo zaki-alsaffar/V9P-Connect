@@ -12,6 +12,11 @@
            padding: 14px 18px; border-bottom: 1px solid #30363d; }
   header h1 { margin: 0; font-size: 20px; }
   header a { color: #8b949e; text-decoration: none; font-size: 14px; }
+  nav { display: flex; gap: 8px; padding: 10px 18px; background: #161b22;
+        border-bottom: 1px solid #30363d; overflow-x: auto; }
+  nav button { flex: 0 0 auto; padding: 9px 16px; font-size: 14px;
+               background: #21262d; border: 1px solid #30363d; }
+  nav button.active { background: #1f6feb; border-color: #1f6feb; }
   main { max-width: 720px; margin: 0 auto; padding: 16px; }
   .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px;
           padding: 14px; margin-bottom: 12px; }
@@ -28,11 +33,14 @@
   .restart { background: #9e6a03; }
   .shut { background: #da3633; }
   .del { flex: 0; background: transparent; color: #8b949e; font-size: 13px; }
-  h2 { font-size: 16px; margin: 24px 0 10px; }
   input, select { width: 100%; padding: 11px; margin-bottom: 10px; font-size: 16px;
                   background: #0d1117; color: #e6edf3; border: 1px solid #30363d;
                   border-radius: 8px; }
   .add { background: #1f6feb; width: 100%; }
+  #panel { max-height: 0; overflow: hidden; transition: max-height .3s ease;
+           background: #161b22; border-bottom: 1px solid transparent; }
+  #panel.open { max-height: 420px; border-bottom-color: #30363d; }
+  #panel .inner { max-width: 720px; margin: 0 auto; padding: 16px; }
   #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
            background: #30363d; padding: 10px 16px; border-radius: 8px;
            opacity: 0; transition: opacity .2s; pointer-events: none; }
@@ -44,11 +52,13 @@
   <h1>V9P Connect</h1>
   <a href="/logout">Log out</a>
 </header>
-<main>
-  <div id="list"></div>
 
-  <h2>Add device</h2>
-  <div class="card">
+<nav>
+  <button id="addbtn" onclick="togglePanel()">+ Add device</button>
+</nav>
+
+<div id="panel">
+  <div class="inner">
     <input id="n" placeholder="Name (for example Gaming PC)">
     <select id="o">
       <option value="windows">Windows</option>
@@ -60,11 +70,21 @@
     <input id="u" placeholder="SSH username (for shutdown and restart)">
     <button class="add" onclick="addDevice()">Add device</button>
   </div>
+</div>
+
+<main>
+  <div id="list"></div>
 </main>
 <div id="toast"></div>
 
 <script>
 const $ = id => document.getElementById(id);
+
+function togglePanel(force) {
+  const open = force === undefined ? !$('panel').classList.contains('open') : force;
+  $('panel').classList.toggle('open', open);
+  $('addbtn').classList.toggle('active', open);
+}
 
 function toast(msg) {
   const t = $('toast');
@@ -103,7 +123,7 @@ async function load() {
         <button class="restart" onclick="act('${d.id}','restart')">Restart</button>
         <button class="shut" onclick="act('${d.id}','shutdown')">Shutdown</button>
       </div>
-    </div>`).join('') : '<p style="color:#8b949e">No devices yet. Add one below.</p>';
+    </div>`).join('') : '<p style="color:#8b949e">No devices yet. Press Add device in the menu.</p>';
 }
 
 async function act(id, action) {
@@ -125,6 +145,7 @@ async function addDevice() {
   if (!body.name || !body.ip || !body.mac) { toast('Name, IP and MAC are required'); return; }
   await api('/api/devices', 'POST', body);
   ['n', 'i', 'm', 'u'].forEach(k => $(k).value = '');
+  togglePanel(false);
   toast('Device added');
   load();
 }
