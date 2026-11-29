@@ -49,4 +49,15 @@ nano data/settings.json
   "password": "put-a-password"
 }
 ```
-## Windows settings 
+## Windows settings
+Windows needs a few settings before it will wake from a magic packet. There are three places to check, and the BIOS one is the most common culprit. Make sure the device is connected via Ethernet
+
+- First, in the BIOS, look for something like Wake on LAN, Power On by PCI-E, or Resume by LAN, and enable it. Also turn off any ErP or EuP power saving option, because it cuts power to the network card.
+
+- Second, in Windows, open Device Manager, find your Ethernet adapter under Network adapters, and open its properties. On the Power Management tab, tick Allow this device to wake the computer, and Only allow a magic packet to wake the computer. On the Advanced tab, enable Wake on Magic Packet.
+
+- Third, turn off Fast Startup in Power Options, under Choose what the power buttons do, since it can stop wake from a full shutdown.
+
+## Linux settings
+## MacOS settings
+...
