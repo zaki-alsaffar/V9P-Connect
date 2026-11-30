@@ -33,13 +33,15 @@
   .restart { background: #9e6a03; }
   .shut { background: #da3633; }
   .del { flex: 0; background: transparent; color: #8b949e; font-size: 13px; }
+  .edit { flex: 0; background: transparent; color: #58a6ff; font-size: 13px; }
+  .cancel { background: #30363d; margin-top: 8px; width: 100%; display: none; }
   input, select { width: 100%; padding: 11px; margin-bottom: 10px; font-size: 16px;
                   background: #0d1117; color: #e6edf3; border: 1px solid #30363d;
                   border-radius: 8px; }
   .add { background: #1f6feb; width: 100%; }
   #panel { max-height: 0; overflow: hidden; transition: max-height .3s ease;
            background: #161b22; border-bottom: 1px solid transparent; }
-  #panel.open { max-height: 420px; border-bottom-color: #30363d; }
+  #panel.open { max-height: 480px; border-bottom-color: #30363d; }
   #panel .inner { max-width: 720px; margin: 0 auto; padding: 16px; }
   #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
            background: #30363d; padding: 10px 16px; border-radius: 8px;
@@ -68,7 +70,8 @@
     <input id="i" placeholder="IP address (for example 192.168.1.20)" inputmode="decimal">
     <input id="m" placeholder="MAC address (for example AA:BB:CC:DD:EE:FF)">
     <input id="u" placeholder="SSH username (for shutdown and restart)">
-    <button class="add" onclick="addDevice()">Add device</button>
+    <button class="add" id="savebtn" onclick="saveDevice()">Add device</button>
+    <button class="cancel" id="cancelbtn" onclick="closePanel()">Cancel</button>
   </div>
 </div>
 
@@ -79,11 +82,43 @@
 
 <script>
 const $ = id => document.getElementById(id);
+let devices = [];
+let editingId = null;
 
-function togglePanel(force) {
-  const open = force === undefined ? !$('panel').classList.contains('open') : force;
-  $('panel').classList.toggle('open', open);
-  $('addbtn').classList.toggle('active', open);
+function setForm(d) {
+  $('n').value = d ? d.name : '';
+  $('o').value = d ? d.os : 'windows';
+  $('i').value = d ? d.ip : '';
+  $('m').value = d ? d.mac : '';
+  $('u').value = d ? d.ssh_user : '';
+  $('savebtn').textContent = d ? 'Save changes' : 'Add device';
+  $('cancelbtn').style.display = d ? 'block' : 'none';
+}
+
+function openPanel() {
+  $('panel').classList.add('open');
+  $('addbtn').classList.add('active');
+}
+
+function closePanel() {
+  editingId = null;
+  setForm(null);
+  $('panel').classList.remove('open');
+  $('addbtn').classList.remove('active');
+}
+
+function togglePanel() {
+  if ($('panel').classList.contains('open')) { closePanel(); }
+  else { editingId = null; setForm(null); openPanel(); }
+}
+
+function startEdit(id) {
+  const d = devices.find(x => x.id === id);
+  if (!d) return;
+  editingId = id;
+  setForm(d);
+  openPanel();
+  window.scrollTo({top: 0, behavior: 'smooth'});
 }
 
 function toast(msg) {
@@ -110,11 +145,13 @@ function esc(s) {
 async function load() {
   const list = await api('/api/devices');
   if (!Array.isArray(list)) return;
+  devices = list;
   $('list').innerHTML = list.length ? list.map(d => `
     <div class="card">
       <div class="top">
         <span class="dot ${d.online ? 'on' : 'off'}"></span>
         <span class="name">${esc(d.name)}</span>
+        <button class="edit" onclick="startEdit('${d.id}')">Edit</button>
         <button class="del" onclick="del('${d.id}')">Remove</button>
       </div>
       <div class="meta">${esc(d.os)} &middot; ${esc(d.ip)} &middot; ${d.online ? 'online' : 'offline'}</div>
@@ -136,17 +173,22 @@ async function act(id, action) {
 async function del(id) {
   if (!confirm('Remove this device from the list?')) return;
   await api('/api/devices/' + id, 'DELETE');
+  if (editingId === id) closePanel();
   load();
 }
 
-async function addDevice() {
+async function saveDevice() {
   const body = {name: $('n').value, os: $('o').value, ip: $('i').value,
                 mac: $('m').value, ssh_user: $('u').value};
   if (!body.name || !body.ip || !body.mac) { toast('Name, IP and MAC are required'); return; }
-  await api('/api/devices', 'POST', body);
-  ['n', 'i', 'm', 'u'].forEach(k => $(k).value = '');
-  togglePanel(false);
-  toast('Device added');
+  if (editingId) {
+    await api('/api/devices/' + editingId, 'PUT', body);
+    toast('Changes saved');
+  } else {
+    await api('/api/devices', 'POST', body);
+    toast('Device added');
+  }
+  closePanel();
   load();
 }
 
