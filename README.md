@@ -2,6 +2,8 @@
 
 A remote switch to wake, reboot and shut down
 built to support Windows, Linux and MacOS
+
+
 ![macamg](screenshots/main.png)
 ## docker-compose.yml
 - Replace `#divice name` to you server/divice user `- /home/#divice name/.docker/config.json:/config.json:ro`
