@@ -2,7 +2,7 @@
 
 A remote switch to wake, reboot and shut down
 built to support Windows, Linux and MacOO
-
+![macamg](screenshots/main.png)
 ## docker-compose.yml
 - Replace `#divice name` to you server/divice user `- /home/#divice name/.docker/config.json:/config.json:ro`
 - It runs the site on port 8090, keeps your settings in the data folder, and runs Watchtower, which checks GitHub every 5 minutes and updates the site when a new image is published. Watchtower only touches containers with the label shown below, so your other containers are left alone.
