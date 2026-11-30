@@ -49,6 +49,17 @@ nano data/settings.json
   "password": "put-a-password"
 }
 ```
+## SSH
+
+```bash
+cd ~/v9p-connect
+
+sudo ssh-keygen -t ed25519 -f data/keys/id_ed25519 -N ""
+
+sudo cat data/keys/id_ed25519.pub
+```
+It prints one long line starting with ssh-ed25519, needed for later
+
 ## Windows settings
 Windows needs a few settings before it will wake from a magic packet. There are three places to check, and the BIOS one is the most common culprit. Make sure the device is connected via Ethernet
 
@@ -60,4 +71,35 @@ Windows needs a few settings before it will wake from a magic packet. There are 
 
 ## Linux settings
 ## MacOS settings
+on the Mac before the key step. First, check that Remote Login is switched on, in System Settings, then General, then Sharing, with your user allowed. Second, find the Mac's IP and MAC address: in System Settings, open Network, click Ethernet, then Details. The IP is on the first screen, and the MAC address is under Hardware.
+
+Then add the Mac in the dashboard with the Add device menu: type Mac, those two addresses (IP and MAC address), and `username` as the SSH username. Don't press anything on it yet.
+
+Open Terminal on the Mac and type
+```bash
+whoami
+```
+Adding ssh key we created earlier after creating the necessary folders
+```bash
+mkdir -p ~/.ssh
+
+nano ~/.ssh/authorized_keys
+```
+Paste the line (ssh Key), ex. `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFkmtsTz3zQlmGR/ulf5xsDcSFxYGM4napgkCKO+yTqL root@pi`
+Then press Control and O, press enter to save, and press Control and X to exit.
+Then run these two to lock the permissions down
+```bash
+chmod 600 ~/.ssh/authorized_keys
+
+chmod 700 ~/.ssh
+```
+Mac: allow shutdown without a password
+```bash
+sudo mkdir -p /etc/sudoers.d
+sudo visudo -f /etc/sudoers.d/v9p
+```
+Now press the letter `i` on your keyboard. The bottom should change to say INSERT.
+Then paste this one line: `username ALL=(root) NOPASSWD: /sbin/shutdown` (Replace `username` with your mac username, Open a new Terminal and type `whoami`)
+After pasting, press Escape, then type `:wq` and press Enter.
+
 ...
