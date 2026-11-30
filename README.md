@@ -75,7 +75,7 @@ on the Mac before the key step. First, check that Remote Login is switched on, i
 
 Then add the Mac in the dashboard with the Add device menu: type Mac, those two addresses (IP and MAC address), and `username` as the SSH username. Don't press anything on it yet.
 
-![macamg](screenshots/macamg.png) 
+|![macamg](screenshots/macamg.png)|
 
 Open Terminal on the Mac and type
 ```bash
