@@ -153,7 +153,9 @@ def api_devices():
     out = []
     for d in devices():
         out.append({"id": d["id"], "name": d["name"], "os": d["os"],
-                    "ip": d["ip"], "online": is_online(d["ip"])})
+                    "ip": d["ip"], "mac": d["mac"],
+                    "ssh_user": d.get("ssh_user", ""),
+                    "online": is_online(d["ip"])})
     return jsonify(out)
 
 
@@ -175,6 +177,25 @@ def api_add():
     all_d.append(d)
     save(DEVICES, all_d)
     return jsonify(ok=True)
+
+
+@app.route("/api/devices/<did>", methods=["PUT"])
+@login_required
+def api_edit(did):
+    j = request.get_json(force=True)
+    if j.get("os") not in COMMANDS:
+        return jsonify(error="bad os"), 400
+    all_d = devices()
+    for d in all_d:
+        if d["id"] == did:
+            d["name"] = j["name"].strip()
+            d["os"] = j["os"]
+            d["ip"] = j["ip"].strip()
+            d["mac"] = j["mac"].strip()
+            d["ssh_user"] = j.get("ssh_user", "").strip()
+            save(DEVICES, all_d)
+            return jsonify(ok=True)
+    return jsonify(error="not found"), 404
 
 
 @app.route("/api/devices/<did>", methods=["DELETE"])
